@@ -1,9 +1,23 @@
-// app/dashboard/notes/page.tsx
 "use client"
 
 import { useEffect, useState } from "react"
 import Link from "next/link"
 import type { Note } from "@/lib/store"
+
+function NoteSkeletons() {
+  return (
+    <div style={{ display: "flex", flexDirection: "column", gap: 12 }} aria-busy="true">
+      {[1, 2, 3].map((i) => (
+        <div key={i} className="note-card" style={{ display: "flex", flexDirection: "column", gap: 10 }}>
+          <div className="skeleton" style={{ height: 18, width: "55%" }} />
+          <div className="skeleton" style={{ height: 14, width: "85%" }} />
+          <div className="skeleton" style={{ height: 14, width: "65%" }} />
+          <div className="skeleton" style={{ height: 20, width: 60, borderRadius: 12 }} />
+        </div>
+      ))}
+    </div>
+  )
+}
 
 export default function NotesPage() {
   const [notes, setNotes] = useState<Note[]>([])
@@ -22,8 +36,8 @@ export default function NotesPage() {
 
   useEffect(() => { fetchNotes() }, [filterTag])
 
-  async function deleteNote(id: string) {
-    if (!confirm("Delete this note?")) return
+  async function deleteNote(id: string, title: string) {
+    if (!confirm(`Delete "${title}"? This cannot be undone.`)) return
     setDeleting(id)
     await fetch(`/api/notes/${id}`, { method: "DELETE" })
     setNotes((prev) => prev.filter((n) => n.id !== id))
@@ -33,90 +47,118 @@ export default function NotesPage() {
   const tags = [...new Set(notes.map((n) => n.tag))]
 
   return (
-    <div>
+    <main id="main-content" style={{ flex: 1, padding: "2rem", maxWidth: 760 }}>
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 24 }}>
-        <h1 style={{ fontSize: 22, fontWeight: 600 }}>My Notes</h1>
+        <h1 style={{ fontSize: 26, fontWeight: 600 }}>My Notes</h1>
         <Link href="/dashboard/new">
-          <button className="btn-primary">+ New Note</button>
+          <button className="btn-primary" aria-label="Create new note">
+            + New Note
+          </button>
         </Link>
       </div>
 
-      {/* Tag filter */}
       {tags.length > 0 && (
-        <div style={{ display: "flex", gap: 8, marginBottom: 20, flexWrap: "wrap" }}>
+        <div
+          role="group"
+          aria-label="Filter notes by tag"
+          style={{ display: "flex", gap: 8, marginBottom: 20, flexWrap: "wrap" }}
+        >
           <button
             onClick={() => setFilterTag("")}
-            style={{
-              padding: "4px 12px", fontSize: 13, borderRadius: 20,
-              background: !filterTag ? "var(--accent)" : "var(--surface)",
-              color: !filterTag ? "white" : "var(--text-muted)",
-              border: "1px solid var(--border)",
-            }}
-          >All</button>
+            className={`tag-pill ${!filterTag ? "active" : ""}`}
+            aria-pressed={!filterTag}
+          >
+            All
+          </button>
           {tags.map((tag) => (
             <button
               key={tag}
               onClick={() => setFilterTag(tag)}
-              style={{
-                padding: "4px 12px", fontSize: 13, borderRadius: 20,
-                background: filterTag === tag ? "var(--accent)" : "var(--surface)",
-                color: filterTag === tag ? "white" : "var(--text-muted)",
-                border: "1px solid var(--border)",
-              }}
-            >{tag}</button>
+              className={`tag-pill ${filterTag === tag ? "active" : ""}`}
+              aria-pressed={filterTag === tag}
+            >
+              {tag}
+            </button>
           ))}
         </div>
       )}
 
       {loading ? (
-        <p style={{ color: "var(--text-muted)" }}>Loading notes...</p>
+        <NoteSkeletons />
       ) : notes.length === 0 ? (
-        <div style={{ textAlign: "center", padding: "3rem", color: "var(--text-muted)" }}>
-          <p style={{ marginBottom: 12 }}>No notes yet.</p>
-          <Link href="/dashboard/new"><button className="btn-primary">Create your first note</button></Link>
+        <div style={{ textAlign: "center", padding: "4rem 2rem", color: "var(--text-muted)" }}>
+          <div style={{ fontSize: 40, marginBottom: 12 }} aria-hidden="true">📭</div>
+          <p style={{ marginBottom: 16 }}>
+            {filterTag ? `No notes tagged "${filterTag}".` : "No notes yet."}
+          </p>
+          {!filterTag && (
+            <Link href="/dashboard/new">
+              <button className="btn-primary">Create your first note</button>
+            </Link>
+          )}
+          {filterTag && (
+            <button className="btn-ghost" onClick={() => setFilterTag("")}>
+              Clear filter
+            </button>
+          )}
         </div>
       ) : (
-        <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
+        <ul style={{ display: "flex", flexDirection: "column", gap: 12, listStyle: "none" }}>
           {notes.map((note) => (
-            <div key={note.id} style={{
-              background: "var(--surface)",
-              border: "1px solid var(--border)",
-              borderRadius: "var(--radius-lg)",
-              padding: "1rem 1.25rem",
-            }}>
-              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: 8 }}>
-                <div style={{ flex: 1 }}>
-                  <h2 style={{ fontSize: 16, fontWeight: 500, marginBottom: 6 }}>{note.title}</h2>
-                  <p style={{ fontSize: 14, color: "var(--text-muted)", overflow: "hidden", display: "-webkit-box", WebkitLineClamp: 2, WebkitBoxOrient: "vertical" }}>
-                    {note.content}
-                  </p>
-                  <div style={{ marginTop: 10, display: "flex", gap: 8, alignItems: "center" }}>
-                    <span style={{ fontSize: 12, background: "var(--accent-light)", color: "var(--accent)", padding: "2px 8px", borderRadius: 12 }}>
-                      {note.tag}
-                    </span>
-                    <span style={{ fontSize: 12, color: "var(--text-muted)" }}>
-                      {new Date(note.updatedAt).toLocaleDateString()}
-                    </span>
+            <li key={note.id}>
+              <article className="note-card">
+                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: 12 }}>
+                  <div style={{ flex: 1, minWidth: 0 }}>
+                    <h2 style={{ fontSize: 16, fontWeight: 500, marginBottom: 6 }}>{note.title}</h2>
+                    <p style={{
+                      fontSize: 14,
+                      color: "var(--text-muted)",
+                      overflow: "hidden",
+                      display: "-webkit-box",
+                      WebkitLineClamp: 2,
+                      WebkitBoxOrient: "vertical",
+                    }}>
+                      {note.content}
+                    </p>
+                    <div style={{ marginTop: 10, display: "flex", gap: 8, alignItems: "center" }}>
+                      <span className="tag-pill" style={{ cursor: "default", pointerEvents: "none" }}>
+                        {note.tag}
+                      </span>
+                      <time dateTime={note.updatedAt} style={{ fontSize: 12, color: "var(--text-muted)" }}>
+                        {new Date(note.updatedAt).toLocaleDateString("en-GB", {
+                          day: "numeric", month: "short", year: "numeric"
+                        })}
+                      </time>
+                    </div>
+                  </div>
+
+                  <div style={{ display: "flex", gap: 8, flexShrink: 0 }}>
+                    <Link href={`/dashboard/notes/${note.id}/edit`}>
+                      <button
+                        className="btn-ghost"
+                        style={{ padding: "6px 12px", fontSize: 13 }}
+                        aria-label={`Edit note: ${note.title}`}
+                      >
+                        Edit
+                      </button>
+                    </Link>
+                    <button
+                      className="btn-danger"
+                      style={{ padding: "6px 12px", fontSize: 13 }}
+                      onClick={() => deleteNote(note.id, note.title)}
+                      disabled={deleting === note.id}
+                      aria-label={`Delete note: ${note.title}`}
+                      aria-busy={deleting === note.id}
+                    >
+                      {deleting === note.id ? "…" : "Delete"}
+                    </button>
                   </div>
                 </div>
-                <div style={{ display: "flex", gap: 8, flexShrink: 0 }}>
-                  <Link href={`/dashboard/notes/${note.id}/edit`}>
-                    <button className="btn-ghost" style={{ padding: "6px 12px", fontSize: 13 }}>Edit</button>
-                  </Link>
-                  <button
-                    className="btn-danger"
-                    style={{ padding: "6px 12px", fontSize: 13 }}
-                    onClick={() => deleteNote(note.id)}
-                    disabled={deleting === note.id}
-                  >
-                    {deleting === note.id ? "..." : "Delete"}
-                  </button>
-                </div>
-              </div>
-            </div>
+              </article>
+            </li>
           ))}
-        </div>
+        </ul>
       )}
-    </div>
+    </main>
   )
 }

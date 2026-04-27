@@ -1,4 +1,3 @@
-
 "use client"
 
 import { signIn } from "next-auth/react"
@@ -17,16 +16,10 @@ export default function SignIn() {
     e.preventDefault()
     setLoading(true)
     setError("")
-
-    const result = await signIn("credentials", {
-      email,
-      password,
-      redirect: false,   // handle redirect manually
-    })
-
+    const result = await signIn("credentials", { email, password, redirect: false })
     setLoading(false)
     if (result?.error) {
-      setError("Invalid email or password")
+      setError("Invalid email or password. Please try again.")
     } else {
       router.push("/dashboard/notes")
     }
@@ -38,48 +31,88 @@ export default function SignIn() {
 
   return (
     <main style={{ minHeight: "100vh", display: "flex", alignItems: "center", justifyContent: "center", padding: "2rem" }}>
-      <div style={{ maxWidth: 400, width: "100%", background: "var(--surface)", border: "1px solid var(--border)", borderRadius: "var(--radius-lg)", padding: "2rem" }}>
-        <h1 style={{ fontSize: 22, fontWeight: 600, marginBottom: 4 }}>Sign in</h1>
-        <p style={{ color: "var(--text-muted)", fontSize: 14, marginBottom: 24 }}>
-          Demo: demo@noteflow.dev / demo123
-        </p>
+      <div style={{ maxWidth: 400, width: "100%" }}>
 
-        {/* Google OAuth button */}
-        <button onClick={handleGoogle} className="btn-ghost" style={{ width: "100%", marginBottom: 16, display: "flex", alignItems: "center", justifyContent: "center", gap: 8 }}>
-          <span>G</span> Continue with Google
-        </button>
-
-        <div style={{ display: "flex", alignItems: "center", gap: 12, marginBottom: 16 }}>
-          <div style={{ flex: 1, height: 1, background: "var(--border)" }} />
-          <span style={{ fontSize: 13, color: "var(--text-muted)" }}>or</span>
-          <div style={{ flex: 1, height: 1, background: "var(--border)" }} />
+        <div style={{ textAlign: "center", marginBottom: 28 }}>
+          <Link href="/" style={{ textDecoration: "none" }}>
+            <span style={{ fontSize: 22, fontWeight: 600, color: "var(--text)" }}>
+              📝 NoteFlow
+            </span>
+          </Link>
+          <p style={{ color: "var(--text-muted)", fontSize: 14, marginTop: 6 }}>
+            Welcome back
+          </p>
         </div>
 
-        {/* Credentials form */}
-        <form onSubmit={handleCredentials} style={{ display: "flex", flexDirection: "column", gap: 12 }}>
-          <input
-            type="email"
-            placeholder="Email"
-            value={email}
-            onChange={(e) => setEmail(e.target.value)}
-            required
-          />
-          <input
-            type="password"
-            placeholder="Password"
-            value={password}
-            onChange={(e) => setPassword(e.target.value)}
-            required
-          />
-          {error && <p style={{ color: "var(--danger)", fontSize: 13 }}>{error}</p>}
-          <button type="submit" className="btn-primary" disabled={loading}>
-            {loading ? "Signing in..." : "Sign in"}
+        <div className="auth-card">
+          <button
+            onClick={handleGoogle}
+            className="btn-ghost"
+            style={{ width: "100%", marginBottom: 16, display: "flex", alignItems: "center", justifyContent: "center", gap: 8 }}
+            aria-label="Continue with Google"
+          >
+            <span aria-hidden="true">G</span> Continue with Google
           </button>
-        </form>
 
-        <p style={{ marginTop: 16, fontSize: 13, textAlign: "center", color: "var(--text-muted)" }}>
-          No account? <Link href="/auth/register">Register</Link>
-        </p>
+          <div style={{ display: "flex", alignItems: "center", gap: 12, marginBottom: 16 }}>
+            <div style={{ flex: 1, height: 1, background: "var(--border)" }} />
+            <span style={{ fontSize: 13, color: "var(--text-muted)" }}>or</span>
+            <div style={{ flex: 1, height: 1, background: "var(--border)" }} />
+          </div>
+
+          <form
+            onSubmit={handleCredentials}
+            style={{ display: "flex", flexDirection: "column", gap: 14 }}
+            noValidate
+          >
+            <div>
+              <label htmlFor="email">Email address</label>
+              <input
+                id="email"
+                type="email"
+                placeholder="you@example.com"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                autoComplete="email"
+                required
+                aria-describedby={error ? "signin-error" : undefined}
+              />
+            </div>
+
+            <div>
+              <label htmlFor="password">Password</label>
+              <input
+                id="password"
+                type="password"
+                placeholder="••••••••"
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                autoComplete="current-password"
+                required
+              />
+            </div>
+
+            {error && (
+              <p id="signin-error" className="field-error" role="alert" aria-live="polite">
+                ⚠ {error}
+              </p>
+            )}
+
+            <button
+              type="submit"
+              className="btn-primary"
+              disabled={loading}
+              aria-busy={loading}
+              style={{ justifyContent: "center" }}
+            >
+              {loading ? "Signing in…" : "Sign in"}
+            </button>
+          </form>
+
+          <p style={{ marginTop: 18, fontSize: 13, textAlign: "center", color: "var(--text-muted)" }}>
+            No account? <Link href="/auth/register">Create one</Link>
+          </p>
+        </div>
       </div>
     </main>
   )

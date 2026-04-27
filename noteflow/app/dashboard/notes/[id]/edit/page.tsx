@@ -1,11 +1,32 @@
-// app/dashboard/notes/[id]/edit/page.tsx
 "use client"
 
 import { useEffect, useState } from "react"
 import { useRouter, useParams } from "next/navigation"
 import type { Note } from "@/lib/store"
 
-const TAGS = ["general", "work", "learning", "personal", "ideas"]
+const TAGS = [
+  { value: "general",  label: "General"  },
+  { value: "work",     label: "Work"     },
+  { value: "learning", label: "Learning" },
+  { value: "personal", label: "Personal" },
+  { value: "ideas",    label: "Ideas"    },
+]
+
+function EditSkeleton() {
+  return (
+    <div style={{ display: "flex", flexDirection: "column", gap: 18, maxWidth: 660 }} aria-busy="true">
+      <div className="skeleton" style={{ height: 36, width: "40%" }} />
+      <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+        <div className="skeleton" style={{ height: 14, width: 60 }} />
+        <div className="skeleton" style={{ height: 42 }} />
+      </div>
+      <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+        <div className="skeleton" style={{ height: 14, width: 80 }} />
+        <div className="skeleton" style={{ height: 180 }} />
+      </div>
+    </div>
+  )
+}
 
 export default function EditNote() {
   const router = useRouter()
@@ -47,54 +68,85 @@ export default function EditNote() {
     }
   }
 
-  if (loading) return <p style={{ color: "var(--text-muted)" }}>Loading note...</p>
+  if (loading) return (
+    <main id="main-content" style={{ flex: 1, padding: "2rem" }}>
+      <EditSkeleton />
+    </main>
+  )
 
   return (
-    <div>
-      <h1 style={{ fontSize: 22, fontWeight: 600, marginBottom: 24 }}>Edit Note</h1>
+    <main id="main-content" style={{ flex: 1, padding: "2rem", maxWidth: 660 }}>
+      <h1 style={{ fontSize: 26, fontWeight: 600, marginBottom: 6 }}>Edit Note</h1>
+      <p style={{ color: "var(--text-muted)", fontSize: 14, marginBottom: 28 }}>
+        Make your changes below.
+      </p>
 
-      <form onSubmit={handleSubmit} style={{ display: "flex", flexDirection: "column", gap: 16, maxWidth: 600 }}>
+      <form
+        onSubmit={handleSubmit}
+        style={{ display: "flex", flexDirection: "column", gap: 18 }}
+        noValidate
+      >
         <div>
-          <label style={{ fontSize: 13, color: "var(--text-muted)", display: "block", marginBottom: 6 }}>Title</label>
+          <label htmlFor="edit-title">Title</label>
           <input
+            id="edit-title"
+            type="text"
             value={form.title}
             onChange={(e) => setForm({ ...form, title: e.target.value })}
             required
+            maxLength={120}
           />
         </div>
 
         <div>
-          <label style={{ fontSize: 13, color: "var(--text-muted)", display: "block", marginBottom: 6 }}>Content</label>
+          <label htmlFor="edit-content">Content</label>
           <textarea
+            id="edit-content"
             value={form.content}
             onChange={(e) => setForm({ ...form, content: e.target.value })}
-            style={{ minHeight: 200 }}
+            style={{ minHeight: 220 }}
             required
           />
         </div>
 
         <div>
-          <label style={{ fontSize: 13, color: "var(--text-muted)", display: "block", marginBottom: 6 }}>Tag</label>
+          <label htmlFor="edit-tag">Tag</label>
           <select
+            id="edit-tag"
             value={form.tag}
             onChange={(e) => setForm({ ...form, tag: e.target.value })}
-            style={{ padding: "8px 12px", border: "1px solid var(--border)", borderRadius: "var(--radius)", fontSize: 14, width: "100%", background: "var(--surface)", color: "var(--text)" }}
           >
-            {TAGS.map((t) => <option key={t} value={t}>{t}</option>)}
+            {TAGS.map((t) => (
+              <option key={t.value} value={t.value}>{t.label}</option>
+            ))}
           </select>
         </div>
 
-        {error && <p style={{ color: "var(--danger)", fontSize: 13 }}>{error}</p>}
+        {error && (
+          <p className="field-error" role="alert" aria-live="polite">
+            ⚠ {error}
+          </p>
+        )}
 
         <div style={{ display: "flex", gap: 12 }}>
-          <button type="submit" className="btn-primary" disabled={saving}>
-            {saving ? "Saving..." : "Update Note"}
+          <button
+            type="submit"
+            className="btn-primary"
+            disabled={saving}
+            aria-busy={saving}
+          >
+            {saving ? "Saving…" : "Update Note"}
           </button>
-          <button type="button" className="btn-ghost" onClick={() => router.back()}>
+          <button
+            type="button"
+            className="btn-ghost"
+            onClick={() => router.back()}
+            aria-label="Cancel and go back"
+          >
             Cancel
           </button>
         </div>
       </form>
-    </div>
+    </main>
   )
 }
